@@ -30,7 +30,7 @@ export {
 
 export { registerEditorItem } from "@svar-ui/svelte-editor";
 
-export { locateTask } from "./helpers/dnd";
+export { locateTask } from "./helpers/dnd.js";
 
 const version = pkg.version;
 
@@ -52,11 +52,15 @@ export type * from "@svar-ui/gantt-store";
 export type {
 	ILocatedTask,
 	IColumnConfig,
+	ICellProps,
+	IHeaderCellProps,
+	IHeaderCellConfig,
+	TColumnHeaderConfig,
 	IGanttAction,
 	ITaskTemplateProps,
 	ITooltipContentData,
 	ITooltipContentProps,
 	IInnerApi,
 	GanttActions,
-} from "./types";
-export type { TLocateEvent } from "./helpers/dnd";
+} from "./types.js";
+export type { TLocateEvent } from "./helpers/dnd.js";

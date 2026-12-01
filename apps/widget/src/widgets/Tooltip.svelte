@@ -4,7 +4,7 @@
 	import { dateToString, getID, locale, locateID } from "@svar-ui/lib-dom";
 	import type { ILocale } from "@svar-ui/lib-dom";
 	import type { Constraint, IApi, ITask, TID } from "@svar-ui/gantt-store";
-	import type { ITooltipContentProps } from "../types";
+	import type { ITooltipContentProps } from "../types.js";
 	import { en } from "@svar-ui/gantt-locales";
 	import { en as coreEn } from "@svar-ui/core-locales";
 	import {

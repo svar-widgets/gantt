@@ -5,8 +5,7 @@
 	import NameAndDateCell from "../custom/NameAndDateCell.svelte";
 	import AddTaskCell from "../custom/AddTaskCell.svelte";
 	import type { IDemoProps } from "../types";
-	import type { IColumnConfig } from "@svar-ui/svelte-gantt";
-	import type { IHeaderCellProps } from "@svar-ui/svelte-grid";
+	import type { IColumnConfig, IHeaderCellProps } from "@svar-ui/svelte-gantt";
 	import type { Component } from "svelte";
 
 	let { skinSettings }: IDemoProps = $props();

@@ -5,7 +5,7 @@
 	import type { IApi as ITableApi } from "@svar-ui/svelte-grid";
 	import { prepareEditTask } from "@svar-ui/gantt-store";
 	import type { IApi, ITask, TID } from "@svar-ui/gantt-store";
-	import type { IEditorSectionChange, TEditorTableColumn } from "../../types";
+	import type { IEditorSectionChange, TEditorTableColumn } from "../../types.js";
 
 	const l = getContext<ILocale>("wx-i18n");
 	const _ = l.getGroup("gantt");

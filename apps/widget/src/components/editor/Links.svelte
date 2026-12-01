@@ -13,7 +13,7 @@
 		IEditorAction,
 		IEditorSectionChange,
 		TEditorTableColumn,
-	} from "../../types";
+	} from "../../types.js";
 
 	import ActionCell from "../grid/ActionCell.svelte";
 	import GridSection from "./GridSection.svelte";

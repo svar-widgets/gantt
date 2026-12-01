@@ -3,8 +3,11 @@
 	import { Gantt, ContextMenu } from "@svar-ui/svelte-gantt";
 	import { Button } from "@svar-ui/svelte-core";
 	import type { IDemoProps } from "../types";
-	import type { IApi, IColumnConfig } from "@svar-ui/svelte-gantt";
-	import type { IHeaderCellConfig } from "@svar-ui/svelte-grid";
+	import type {
+		IApi,
+		IColumnConfig,
+		IHeaderCellConfig,
+	} from "@svar-ui/svelte-gantt";
 
 	let { skinSettings }: IDemoProps = $props();
 

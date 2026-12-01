@@ -139,6 +139,7 @@ export function reorder(node: HTMLElement, config: IReorderConfig) {
 		};
 
 		document.body.style.userSelect = "none";
+		document.body.style.webkitUserSelect = "none";
 	}
 
 	function handleTouchstart(event: TouchEvent) {
@@ -190,6 +191,7 @@ export function reorder(node: HTMLElement, config: IReorderConfig) {
 		window.removeEventListener("mouseup", handleMouseup);
 		window.removeEventListener("touchend", handleTouchend);
 		document.body.style.userSelect = "";
+		document.body.style.webkitUserSelect = "";
 
 		if (full) {
 			node.removeEventListener("mousedown", handleMousedown);

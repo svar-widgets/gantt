@@ -20,12 +20,12 @@
 		calcScaleCellDate,
 		getDiffer,
 	} from "@svar-ui/gantt-store";
-	import { getUnitStart, getTaskAtRow } from "../../helpers/chart";
+	import { getUnitStart, getTaskAtRow } from "../../helpers/chart.js";
 	import type {
 		IGanttAction,
 		IInnerApi,
 		ITaskTemplateProps,
-	} from "../../types";
+	} from "../../types.js";
 
 	type Props = {
 		readonly?: boolean;
@@ -526,10 +526,12 @@
 
 	function startDrag() {
 		document.body.style.userSelect = "none";
+		document.body.style.webkitUserSelect = "none";
 		container!.style.cursor = "";
 	}
 	function endDrag() {
 		document.body.style.userSelect = "";
+		document.body.style.webkitUserSelect = "";
 		container!.style.cursor = "";
 	}
 
@@ -538,11 +540,7 @@
 		if (!readonly) {
 			const id = locateID(target);
 			if (id && !target.classList.contains("wx-link")) {
-				const segmentIndex = locateID(target, "data-segment");
-				api.exec("show-editor", {
-					id,
-					...(segmentIndex !== null && { segmentIndex }),
-				});
+				api.exec("show-editor", { id });
 			}
 		}
 	}
@@ -579,12 +577,10 @@
 				api.exec("delete-link", { id: selectedLinkId! });
 				selectedLinkId = null;
 			} else {
-				const segmentIndex = locateID(target, "data-segment");
 				api.exec("select-task", {
 					id,
 					toggle: e.ctrlKey || e.metaKey,
 					range: e.shiftKey,
-					...(segmentIndex !== null && { segmentIndex }),
 				});
 			}
 		}

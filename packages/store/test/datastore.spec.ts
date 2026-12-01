@@ -43,6 +43,12 @@ import type {
 import { Calendar } from "../src/schedule-types";
 import ResourceDataTree from "../src/pro/ResourceDataTree";
 
+const imported = vi.hoisted(() => ({ data: null as any }));
+vi.mock("@svar-ui/lib-mspx", async importOriginal => ({
+	...(await importOriginal<typeof import("@svar-ui/lib-mspx")>()),
+	mspx2gantt: () => imported.data,
+}));
+
 let store: DataStore;
 
 function resetState(data?: any) {
@@ -5005,6 +5011,186 @@ describe("datastore", () => {
 
 			ds.init(cfg([...tasks, extraTask()]));
 			expect(ds.getState()._sort).to.equal(null);
+		});
+
+		
+		function row(id: number, text = `Task ${id}`) {
+			return {
+				id,
+				text,
+				parent: 0,
+				type: "task",
+				start: new Date(2024, 3, 2),
+				end: new Date(2024, 3, 5),
+			};
+		}
+
+		test("clears selection when reloaded tasks reuse an old id", () => {
+			const { ds, cfg } = setup();
+			ds.init(cfg([row(1)]));
+			ds.in.exec("select-task", { id: 1 });
+			expect(ds.getState().selected).to.deep.eq([1]);
+
+			ds.init(cfg([row(2)]));
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+
+			ds.init(cfg([row(1, "Replacement")]));
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("clears selection when imported tasks reuse an old id", () => {
+			const { ds, cfg } = setup();
+			ds.init(cfg([row(1)]));
+			ds.in.exec("select-task", { id: 1 });
+			expect(ds.getState().selected).to.deep.eq([1]);
+
+			imported.data = {
+				tasks: [row(1, "Imported")],
+				links: [],
+			};
+			ds.in.exec("import-data", { data: "" });
+			vi.advanceTimersByTime(1);
+
+			expect(ds.getState().tasks.byId(1).text).to.eq("Imported");
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("keeps a selection sent with the new tasks", () => {
+			const { ds, cfg } = setup();
+			ds.init(cfg([row(1)]));
+			ds.in.exec("select-task", { id: 1 });
+
+			ds.init({ ...cfg([row(5)]), selected: [5] });
+			expect(ds.getState().selected).to.deep.eq([5]);
+			expect(ds.getState()._selected.map(t => t.id)).to.deep.eq([5]);
+		});
+
+		test("clears a clicked row when new tasks arrive", () => {
+			const { ds, cfg } = setup();
+			ds.init({ ...cfg([row(1), row(2)]), selected: [1] });
+			ds.in.exec("select-task", { id: 2 });
+			expect(ds.getState().selected).to.deep.eq([2]);
+
+			ds.init(cfg([row(1, "Next 1"), row(2, "Next 2")]));
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("keeps a new selection sent with the reloaded tasks and selected", () => {
+			const { ds, cfg } = setup();
+			ds.init({ ...cfg([row(1), row(2)]), selected: [1] });
+			ds.in.exec("select-task", { id: 2 });
+
+			ds.init({
+				...cfg([row(1, "Next 1"), row(2, "Next 2")]),
+				selected: [2],
+			});
+			expect(ds.getState().selected).to.deep.eq([2]);
+			expect(ds.getState()._selected.map(t => t.text)).to.deep.eq([
+				"Next 2",
+			]);
+		});
+
+		test("keeps a new selection sent with the reloaded tasks", () => {
+			const { ds, cfg } = setup();
+			ds.init({ ...cfg([row(1), row(2)]), selected: [1] });
+			expect(ds.getState().selected).to.deep.eq([1]);
+			ds.in.exec("select-task", { id: 2 });
+
+			ds.init({
+				...cfg([row(1, "Next 1"), row(2, "Next 2")]),
+				selected: [1],
+			});
+			expect(ds.getState().selected).to.deep.eq([1]);
+			expect(ds.getState()._selected.map(t => t.text)).to.deep.eq([
+				"Next 1",
+			]);
+		});
+
+		test("clears a repeated selection when tasks are replaced", () => {
+			const { ds, cfg } = setup();
+			const selected = [1];
+			ds.init({ ...cfg([row(1)]), selected });
+
+			ds.init({ ...cfg([row(1, "Replacement")]), selected });
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("keeps the current selection when tasks are unchanged", () => {
+			const { ds, tasks, cfg } = setup();
+			ds.init(cfg(tasks));
+			ds.in.exec("select-task", { id: 1 });
+
+			ds.init(cfg(tasks));
+			expect(ds.getState().selected).to.deep.eq([1]);
+		});
+
+		test("keeps selection while tasks are filtered", () => {
+			const { ds, tasks, cfg } = setup();
+			ds.init(cfg(tasks));
+			ds.in.exec("select-task", { id: 1 });
+
+			ds.in.exec("filter-tasks", { filter: () => false } as any);
+			expect(ds.getState().selected).to.deep.eq([1]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("keeps selection when the placeholder row is turned off", () => {
+			const { ds, tasks, cfg } = setup();
+			ds.init({ ...cfg(tasks), placeholderRow: true });
+			ds.in.exec("select-task", { id: 1 });
+
+			ds.init({ ...cfg(tasks), placeholderRow: false });
+			expect(ds.getState().selected).to.deep.eq([1]);
+		});
+
+		test("keeps a selection sent on the first init", () => {
+			const { ds, cfg } = setup();
+			const tasks = [row(1), row(2)];
+			ds.init({ ...cfg(tasks), selected: [1] });
+			expect(ds.getState().selected).to.deep.eq([1]);
+			expect(ds.getState()._selected.map(t => t.id)).to.deep.eq([1]);
+		});
+
+		test("clears selection when groupBy changes", () => {
+			const { ds, cfg } = setup();
+			const tasks = [row(1), row(2)];
+			ds.init({ ...cfg(tasks), selected: [1] });
+			expect(ds.getState().selected).to.deep.eq([1]);
+
+			ds.init({ ...cfg(tasks), groupBy: { field: "text" } });
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
+		});
+
+		test("keeps a selection sent with a new groupBy", () => {
+			const { ds, cfg } = setup();
+			const tasks = [row(1), row(2)];
+			ds.init({ ...cfg(tasks), selected: [1] });
+
+			ds.init({
+				...cfg(tasks),
+				groupBy: { field: "text" },
+				selected: [2],
+			});
+			expect(ds.getState().selected).to.deep.eq([2]);
+			expect(ds.getState()._selected.map(t => t.id)).to.deep.eq([2]);
+		});
+
+		test("clears selection when groupBy is turned off", () => {
+			const { ds, cfg } = setup();
+			const tasks = [row(1), row(2)];
+			ds.init({ ...cfg(tasks), groupBy: { field: "text" } });
+			ds.in.exec("select-task", { id: 1 });
+			expect(ds.getState().selected).to.deep.eq([1]);
+
+			ds.init({ ...cfg(tasks), groupBy: null });
+			expect(ds.getState().selected).to.deep.eq([]);
+			expect(ds.getState()._selected).to.deep.eq([]);
 		});
 	});
 

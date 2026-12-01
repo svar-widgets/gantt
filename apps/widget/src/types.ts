@@ -1,5 +1,10 @@
 import type { Component } from "svelte";
-import type { IColumnConfig as ITableColumn } from "@svar-ui/svelte-grid";
+import type {
+	ICellProps as IGridCellProps,
+	IHeaderCellProps as IGridHeaderCellProps,
+	IHeaderCellConfig as IGridHeaderCellConfig,
+	IColumnConfig as ITableColumn,
+} from "@svar-ui/svelte-grid";
 import type {
 	IApi,
 	IGanttColumn,
@@ -19,10 +24,27 @@ export interface ILocatedTask {
 }
 
 export interface IColumnConfig extends Omit<IGanttColumn, "header" | "editor"> {
-	cell?: ITableColumn["cell"];
-	header?: ITableColumn["header"];
+	cell?: Component<ICellProps>;
+	header?: TColumnHeaderConfig;
 	editor?: ITableColumn["editor"] | false;
 }
+
+export interface ICellProps extends Omit<IGridCellProps, "api"> {
+	api: IInnerApi;
+}
+
+export interface IHeaderCellProps extends Omit<IGridHeaderCellProps, "api"> {
+	api: IInnerApi;
+}
+
+export interface IHeaderCellConfig extends Omit<IGridHeaderCellConfig, "cell"> {
+	cell?: Component<IHeaderCellProps>;
+}
+
+export type TColumnHeaderConfig =
+	| string
+	| IHeaderCellConfig
+	| (string | IHeaderCellConfig)[];
 
 export interface IGanttAction {
 	action: string;

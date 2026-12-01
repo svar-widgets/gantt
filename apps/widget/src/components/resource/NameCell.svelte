@@ -2,7 +2,7 @@
 	import { Avatar } from "@svar-ui/svelte-core";
 	import type { IUser } from "@svar-ui/svelte-core";
 	import type { IComputedResource, IResourceColumn } from "@svar-ui/gantt-store";
-	import type { TCellComponent } from "../../types";
+	import type { TCellComponent } from "../../types.js";
 
 	type TRow = IComputedResource;
 	type TColumn = IResourceColumn & { _cell?: TCellComponent };

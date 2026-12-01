@@ -1,7 +1,7 @@
 import { locate, getID, setID } from "@svar-ui/lib-dom";
 import type { IApi, TID } from "@svar-ui/gantt-store";
-import { getTaskAtRow } from "./chart";
-import type { ILocatedTask } from "../types";
+import { getTaskAtRow } from "./chart.js";
+import type { ILocatedTask } from "../types.js";
 
 export type TLocateEvent =
 	| MouseEvent

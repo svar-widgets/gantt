@@ -118,6 +118,9 @@ export function resetScales(
 	const fullWidth = numOfMinUnits * width;
 	const fullHeight = height * Math.max(minLength, scales.length);
 
+	const edge = (date: Date) =>
+		Math.round(diff(date, start, lengthUnit) * width);
+
 	const rows = scales.map(line => {
 		const cells = [];
 		const add = getAdder(line.unit);
@@ -129,7 +132,11 @@ export function resetScales(
 			const cellStart = date < start ? start : date;
 			const cellEnd = next > end ? end : next;
 
-			const cellWidth = diff(cellEnd, cellStart, "", true) * width;
+			// The bottom row stays one min-unit wide, so the grid stays even.
+			const cellWidth =
+				line.unit === minUnit
+					? diff(cellEnd, cellStart, "", true) * width
+					: edge(cellEnd) - edge(cellStart);
 
 			const value =
 				typeof line.format === "function"

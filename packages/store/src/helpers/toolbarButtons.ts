@@ -94,7 +94,7 @@ export const defaultToolbarButtons: IButtonConfig[] =
 			comp: "icon",
 			icon: "wxi-content-copy",
 			menuText: "Copy",
-			text: "Ctrl+V",
+			text: "Ctrl+C",
 		},
 		{
 			id: "cut-task",

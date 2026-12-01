@@ -31,7 +31,7 @@
 		IColumnConfig,
 		IInnerApi,
 		ITaskTemplateProps,
-	} from "../types";
+	} from "../types.js";
 
 	//views
 	import Layout from "./Layout.svelte";
@@ -42,7 +42,7 @@
 		prepareFormats,
 		prepareColumns,
 		prepareZoom,
-	} from "../helpers/prepareConfig";
+	} from "../helpers/prepareConfig.js";
 
 	type TNullable =
 		| "activeTask"

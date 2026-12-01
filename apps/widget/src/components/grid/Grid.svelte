@@ -17,9 +17,9 @@
 		TID,
 		TMethodsConfig,
 	} from "@svar-ui/gantt-store";
-	import { reorder, followReorder } from "../../helpers/reorder";
-	import type { TReorderDetail } from "../../helpers/reorder";
-	import type { IInnerApi } from "../../types";
+	import { reorder, followReorder } from "../../helpers/reorder.js";
+	import type { TReorderDetail } from "../../helpers/reorder.js";
+	import type { IInnerApi } from "../../types.js";
 	import {
 		prepareEditTask,
 		setTaskResources,
@@ -30,6 +30,8 @@
 
 	import { Grid } from "@svar-ui/svelte-grid";
 	import TextCell from "./TextCell.svelte";
+	import CellWrapper from "./CellWrapper.svelte";
+	import HeaderCellWrapper from "./HeaderCellWrapper.svelte";
 	import ActionCell from "./ActionCell.svelte";
 	import ResourcesCell from "./ResourcesCell.svelte";
 	import EditorResourcesCell from "./EditorResourcesCell.svelte";
@@ -44,7 +46,7 @@
 		getColumnsWidth,
 		getSortMarks,
 		getColumnStyle,
-	} from "../../helpers/grid";
+	} from "../../helpers/grid.js";
 
 	type Props = {
 		readonly?: boolean;
@@ -112,7 +114,6 @@
 				task: { text: _("New task") },
 				mode: "child",
 				show: true,
-				focus: id ? "grid" : null,
 			});
 		} else if (action === "open-task") {
 			const task = tasks.find(a => a.id === id)!;
@@ -394,25 +395,35 @@
 		void $inclusiveEnd;
 		let cols = $_columns!.map((column): TColumn => {
 			const col: TColumn = { ...column };
-			const header: IHeaderCell[] = [...col.header];
-			header.forEach(line => {
+			const header: (IHeaderCell & { _cell?: IHeaderCell["cell"] })[] = [
+				...col.header,
+			];
+			header.forEach((line, i) => {
 				if (line.text) line.text = _(line.text);
+				if (!line.cell) return;
+				header[i] = {
+					...line,
+					_cell: line.cell,
+					cell: HeaderCellWrapper,
+				};
 			});
 			col.header = header;
 			// in readonly mode we must disable column inline editors entirely.
 			// otherwise grid will open per-cell editors on dblclick.
 			col.editor = readonly ? null : col.editor;
+			if (col.id === "text") {
+				if (col.cell) col._cell = col.cell;
+				col.cell = TextCell;
+			} else if (col.cell) {
+				col._cell = col.cell;
+				col.cell = CellWrapper;
+			}
 			return col;
 		});
 
-		const ti = cols.findIndex(c => c.id === "text");
 		const ai = cols.findIndex(c => c.id === "add-task");
 		const ri = cols.findIndex(c => c.id === "resources");
 
-		if (ti !== -1) {
-			if (cols[ti].cell) cols[ti]._cell = cols[ti].cell;
-			cols[ti].cell = TextCell;
-		}
 		if (ri !== -1) {
 			const resCol = cols[ri];
 			if (!resCol.cell) resCol.cell = ResourcesCell;
@@ -429,7 +440,7 @@
 		if (ai !== -1 && !isSubGrid) {
 			cols[ai].cell = cols[ai].cell || ActionCell;
 			const header = cols[ai].header[0];
-			cols[ai].header[0].cell = header.cell || ActionCell;
+			if (!header.cell) cols[ai].header[0] = { ...header, cell: ActionCell };
 
 			if (readonly) {
 				cols.splice(ai, 1);

@@ -2,8 +2,9 @@
 	import { getContext } from "svelte";
 	import type { ILocale } from "@svar-ui/lib-dom";
 	import type { IColumn } from "@svar-ui/grid-store";
+	import type { ICellProps } from "@svar-ui/svelte-grid";
 	import type { IParsedTask } from "@svar-ui/gantt-store";
-	import type { TCellComponent } from "../../types";
+	import type { TCellComponent, IInnerApi } from "../../types.js";
 	import GroupCellText from "./GroupCellText.svelte";
 
 	type TRow = IParsedTask;
@@ -12,11 +13,13 @@
 	type Props = {
 		row: TRow;
 		column: TColumn;
+		onaction: ICellProps["onaction"];
 	};
 
-	let { row, column }: Props = $props();
+	let { row, column, onaction }: Props = $props();
 
 	const _ = getContext<ILocale>("wx-i18n").getGroup("gantt");
+	const api = getContext<IInnerApi>("gantt-store");
 
 	function getStyle(row: TRow, col: TColumn) {
 		return `justify-content:${col.align};padding-left: ${
@@ -34,7 +37,7 @@
 	{:else}<i class="wx-toggle-placeholder"></i>{/if}
 	<div class="wx-text">
 		{#if column._cell}
-			<column._cell {row} {column} />
+			<column._cell {row} {column} {onaction} {api} />
 		{:else if row.$group}
 			<GroupCellText {row} />
 		{:else if row.$placeholder && !row.text}

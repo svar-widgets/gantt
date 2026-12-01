@@ -3,7 +3,7 @@
 	import type { Action } from "svelte/action";
 	import { clickOutside, setID } from "@svar-ui/lib-dom";
 	import type { IGanttLink, TID } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	type Props = {
 		onSelectLink: (id: TID | null) => void;

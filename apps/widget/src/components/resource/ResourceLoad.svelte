@@ -49,9 +49,9 @@
 		getSortMarks,
 		getScrollbarWidth,
 		getColumnStyle,
-	} from "../../helpers/grid";
-	import { getResizerUi } from "../../helpers/resizer";
-	import { createZoomWheelHandler } from "../../helpers/zoom";
+	} from "../../helpers/grid.js";
+	import { getResizerUi } from "../../helpers/resizer.js";
+	import { createZoomWheelHandler } from "../../helpers/zoom.js";
 
 	type Props = {
 		api?: IApi;
@@ -138,7 +138,6 @@
 
 	let containerWidth = $state(0);
 	let chartContainer = $state<HTMLElement>();
-	let scalesDiv = $state<HTMLElement>();
 	let rightContainerHeight = $state(0);
 	let rightContainerWidth = $state(0);
 	let rightScrollTop = $state(0);
@@ -225,10 +224,7 @@
 	);
 
 	$effect(() => {
-		const left = $scrollLeft;
-		rightApi?.exec("scroll-to", { left });
-		if (scalesDiv && Math.abs(scalesDiv.scrollLeft - left) > 1)
-			scalesDiv.scrollLeft = left;
+		rightApi?.exec("scroll-to", { left: $scrollLeft ?? 0 });
 	});
 
 	function onClick(ev: MouseEvent) {
@@ -394,7 +390,7 @@
 				<div
 					class="wx-timescale-viewport"
 					class:wx-v-scroll-reserve={rightHasVScroll}
-					bind:this={scalesDiv}
+					style="--wx-scale-offset: {-($scrollLeft ?? 0)}px;"
 				>
 					<TimeScales api={api!} />
 				</div>
@@ -406,11 +402,11 @@
 				>
 					<Grid
 						init={initRight}
+						header={false}
 						columns={rightColumns as unknown as IColumnConfig[]}
 						data={$rResources}
 						sizes={{
 							rowHeight: $cellHeight,
-							headerHeight: 0,
 						}}
 						{selectedRows}
 						rowStyle={() =>
@@ -471,6 +467,12 @@
 		flex: 0 0 auto;
 		overflow: hidden;
 	}
+	/* shifted by layout, not by scrollLeft: the browser clamps scrollLeft
+	   while the scale is narrower than the viewport, and sticky cell labels
+	   need the viewport to stay the scroll container */
+	.wx-timescale-viewport > :global(.wx-scale) {
+		margin-left: var(--wx-scale-offset);
+	}
 	/* match right grid body width when it has a V scrollbar — else timescales
 	   shows cells past the right grid's last visible column at horizontal-max */
 	.wx-timescale-viewport.wx-v-scroll-reserve {
@@ -519,9 +521,6 @@
 		--wx-table-header-background: var(--wx-background);
 		--wx-table-header-border: var(--wx-gantt-border);
 		--wx-table-header-cell-border: var(--wx-gantt-border);
-	}
-	.wx-grid-scale-container :global(.wx-grid .wx-header) {
-		display: none;
 	}
 	.wx-resource-grid :global(.wx-grid .wx-table-box),
 	.wx-grid-scale-container :global(.wx-grid .wx-table-box) {

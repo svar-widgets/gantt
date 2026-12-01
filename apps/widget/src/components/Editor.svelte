@@ -24,7 +24,7 @@
 	import { dateToString, locale } from "@svar-ui/lib-dom";
 	import type { ILocale } from "@svar-ui/lib-dom";
 	import type { IApi, ITask, TID } from "@svar-ui/gantt-store";
-	import type { IEditorAction, IEditorSectionChange } from "../types";
+	import type { IEditorAction, IEditorSectionChange } from "../types.js";
 	import { en } from "@svar-ui/gantt-locales";
 	import { en as coreEn } from "@svar-ui/core-locales";
 
@@ -528,6 +528,9 @@
 
 	:global(.wx-gantt-editor .wx-editor-toolbar) {
 		margin-bottom: 4px;
+		&:global(.wx-topbar) {
+			margin-bottom: 4px;
+		}
 		& .wx-toolbar {
 			padding-left: 0;
 			padding-right: 0;

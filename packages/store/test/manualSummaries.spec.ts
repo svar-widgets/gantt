@@ -203,6 +203,23 @@ describe("manual summaries", () => {
 			expect(span(store, "S")).to.deep.eq([day(2), day(5)]);
 		});
 
+		test("switching auto scheduling off respans a manual summary inside a collapsed branch", () => {
+			const store = getStore([
+				{ id: "S", type: "summary", open: true },
+				{ id: "P", type: "summary", parent: "S", open: false },
+				...plan({ parent: "P" }),
+			]);
+
+			expect(span(store, "M")).to.deep.eq([day(1), day(10)]);
+			expect(span(store, "P")).to.deep.eq([day(1), day(10)]);
+
+			store.init({ schedule: { auto: false } });
+
+			expect(span(store, "M")).to.deep.eq([day(2), day(5)]);
+			expect(span(store, "P")).to.deep.eq([day(2), day(5)]);
+			expect(span(store, "S")).to.deep.eq([day(2), day(5)]);
+		});
+
 		test("switching auto scheduling off and on leaves a manual summary on its members' span", () => {
 			const store = getStore([
 				...plan(),

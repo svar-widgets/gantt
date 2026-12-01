@@ -7,7 +7,7 @@
 	} from "@svar-ui/svelte-grid";
 	import { locateID } from "@svar-ui/lib-dom";
 	import type { TID } from "@svar-ui/gantt-store";
-	import type { TEditorTableColumn } from "../../types";
+	import type { TEditorTableColumn } from "../../types.js";
 
 	type Props = {
 		columns: TEditorTableColumn[];

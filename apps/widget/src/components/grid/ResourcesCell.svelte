@@ -3,7 +3,7 @@
 	import { Avatar } from "@svar-ui/svelte-core";
 	import type { IUser } from "@svar-ui/svelte-core";
 	import type { ITask } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	type Props = {
 		row: ITask;

@@ -1,4 +1,11 @@
-import type { ILink, IScaleConfig, ITask } from "@svar-ui/svelte-gantt";
+import type {
+	IAssignment,
+	ILink,
+	IMarker,
+	IResource,
+	IScaleConfig,
+	ITask,
+} from "@svar-ui/svelte-gantt";
 
 const dayStyle = (a: Date) => {
 	const day = a.getDay() == 5 || a.getDay() == 6;
@@ -139,7 +146,7 @@ const tasks: ITask[] = [
 		progress: 10,
 		parent: 2,
 		type: "task",
-		constraint: { type: "fnlt", date: new Date(2026, 3, 17) },
+		constraint: { type: "fnlt", date: new Date(2026, 3, 15) },
 	},
 
 	{
@@ -299,6 +306,123 @@ const links: ILink[] = [
 	},
 ];
 
-export function getData() {
-	return { tasks, links, scales };
+const resources: IResource[] = [
+	{ id: "dev", name: "Development Team", open: true },
+	{
+		id: "r1",
+		name: "Laura Turner",
+		role: "Developer",
+		color: "#4CAF50",
+		parent: "dev",
+	},
+	{
+		id: "r2",
+		name: "Robert Williams",
+		role: "Designer",
+		color: "#2196F3",
+		parent: "dev",
+	},
+	{ id: "qa", name: "QA Team", open: true },
+	{
+		id: "r3",
+		name: "John Doe",
+		role: "QA Engineer",
+		color: "#FF9800",
+		parent: "qa",
+	},
+	{
+		id: "r4",
+		name: "Mary Johnson",
+		role: "QA Lead",
+		color: "#9C27B0",
+		parent: "qa",
+	},
+];
+
+const assignments: IAssignment[] = [
+	{ id: 1, task: 10, resource: "r1" },
+	{ id: 2, task: 10, resource: "r2", units: 50 },
+	{ id: 3, task: 11, resource: "r1" },
+	{ id: 4, task: 110, resource: "r2" },
+	{ id: 5, task: 112, resource: "r1" },
+	{ id: 6, task: 20, resource: "r3" },
+	{ id: 7, task: 21, resource: "r3" },
+	{ id: 8, task: 22, resource: "r4" },
+	{ id: 9, task: 30, resource: "r1" },
+	{ id: 10, task: 30, resource: "r2" },
+	{ id: 11, task: 31, resource: "r1" },
+	{ id: 12, task: 32, resource: "r2" },
+	{ id: 13, task: 40, resource: "r3" },
+	{ id: 14, task: 41, resource: "r4" },
+	{ id: 15, task: 42, resource: "r3" },
+	{ id: 16, task: 43, resource: "r4" },
+];
+
+const markers: IMarker[] = [
+	{
+		start: new Date(2026, 3, 1),
+		text: "Start",
+	},
+	{
+		start: new Date(2026, 3, 9),
+		text: "Getting approval",
+		css: "myMiddleClass",
+	},
+	{
+		start: new Date(2026, 4, 20),
+		text: "End",
+		css: "myEndClass",
+	},
+];
+
+// planned dates differ from the current ones for a few tasks
+const baselineShifts: Record<string, number> = {
+	21: -2,
+	31: -3,
+	41: -2,
+	42: -4,
+};
+
+function shiftDays(date: Date, days: number) {
+	const d = new Date(date);
+	d.setDate(d.getDate() + days);
+	return d;
+}
+
+const PRO_TASK_FIELDS = ["constraint", "segments"] as const;
+
+type TSiteData = {
+	scales: IScaleConfig[];
+	links: ILink[];
+	tasks: ITask[];
+	markers?: IMarker[];
+	resources?: IResource[];
+	assignments?: IAssignment[];
+};
+
+export function getData(pro: boolean): TSiteData {
+	const data: TSiteData = {
+		scales,
+		links: links.map(l => ({ ...l })),
+		tasks: tasks.map(t => {
+			const task = { ...t };
+			if (pro) {
+				if (t.segments) task.segments = t.segments.map(s => ({ ...s }));
+				if (t.constraint) task.constraint = { ...t.constraint };
+				const shift = baselineShifts[t.id!] || 0;
+				task.base_start = shiftDays(t.start!, shift);
+				task.base_end = shiftDays(t.end || t.start!, shift);
+			} else PRO_TASK_FIELDS.forEach(key => delete task[key]);
+			return task;
+		}),
+	};
+
+	if (pro)
+		Object.assign(data, {
+			markers,
+			resources,
+			assignments: assignments.map(a => ({ ...a })),
+		});
+
+	return data;
 }

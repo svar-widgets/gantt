@@ -13,9 +13,9 @@
 
 	import { hotkeys } from "@svar-ui/grid-store";
 	import { setID } from "@svar-ui/lib-dom";
-	import { createZoomWheelHandler } from "../../helpers/zoom";
+	import { createZoomWheelHandler } from "../../helpers/zoom.js";
 	import SCurve from "./SCurve.svelte";
-	import type { IInnerApi, ITaskTemplateProps } from "../../types";
+	import type { IInnerApi, ITaskTemplateProps } from "../../types.js";
 
 	type Props = {
 		readonly?: boolean;
@@ -320,6 +320,7 @@
 		width: 2px;
 		height: 100%;
 		text-align: center;
+		-webkit-user-select: none;
 		user-select: none;
 		transform: scaleX(-1);
 		background: var(--wx-gantt-marker-color);

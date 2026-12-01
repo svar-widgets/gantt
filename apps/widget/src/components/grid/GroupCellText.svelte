@@ -4,7 +4,7 @@
 	import type { IUser } from "@svar-ui/svelte-core";
 	import type { ILocale } from "@svar-ui/lib-dom";
 	import type { ITask, TID } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	type Props = {
 		row: ITask;

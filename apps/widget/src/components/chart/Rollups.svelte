@@ -2,7 +2,7 @@
 	import { getContext } from "svelte";
 	import { setID } from "@svar-ui/lib-dom";
 	import type { IGanttTask } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	type Props = {
 		rollup: IGanttTask;

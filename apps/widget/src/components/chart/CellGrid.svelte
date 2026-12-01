@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from "svelte";
 	import { grid } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	const api = getContext<IInnerApi>("gantt-store");
 	const { cellWidth, cellHeight, cellBorders } = api.getReactiveState();

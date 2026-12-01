@@ -9,7 +9,7 @@
 		IParsedResource,
 		TID,
 	} from "@svar-ui/gantt-store";
-	import type { IEditorSectionChange, TEditorTableColumn } from "../../types";
+	import type { IEditorSectionChange, TEditorTableColumn } from "../../types.js";
 
 	import GridSection from "./GridSection.svelte";
 	import ActionCell from "../grid/ActionCell.svelte";

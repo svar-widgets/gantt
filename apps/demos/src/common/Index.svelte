@@ -80,7 +80,9 @@
 <svelte:window bind:innerWidth />
 
 {#each skins as obj}
-	<obj.component />
+	{#each obj.components as SkinComponent}
+		<SkinComponent />
+	{/each}
 {/each}
 
 <div class="layout" class:active={show} class:narrow={isMobileView}>

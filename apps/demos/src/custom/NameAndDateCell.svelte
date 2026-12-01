@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ICellProps } from "@svar-ui/svelte-grid";
+	import type { ICellProps } from "@svar-ui/svelte-gantt";
 
 	let { row }: ICellProps = $props();
 

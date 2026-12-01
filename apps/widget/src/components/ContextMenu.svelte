@@ -65,8 +65,9 @@
 	const _ = l.getGroup("gantt");
 
 	let reactiveState = $derived(api?.getReactiveState());
-	let { taskTypes, selected, _selected, splitTasks, summary, groupBy } =
-		$derived(reactiveState || ({} as NonNullable<typeof reactiveState>));
+	let { taskTypes, splitTasks, summary, groupBy } = $derived(
+		reactiveState || ({} as NonNullable<typeof reactiveState>)
+	);
 
 	let config = $derived({
 		splitTasks: $splitTasks,
@@ -75,7 +76,11 @@
 		group: !!$groupBy?.field,
 	});
 
-	const tasks = $derived($_selected ?? []);
+	function getMenuTasks() {
+		return (api?.getState()._selected ?? []).filter(
+			t => !isPlaceholder(t.id!)
+		);
+	}
 
 	const fullOptions = $derived(getMenuOptions(config));
 
@@ -105,6 +110,7 @@
 	function buildOptions() {
 		if (!api) return [];
 		const items = cloneMenuItems(localizedOptions);
+		const tasks = getMenuTasks();
 		const setDisabled = (data: TOption[]) => {
 			data.forEach(item => {
 				if (item.isDisabled) {
@@ -148,7 +154,7 @@
 				};
 			else activeId = task.id!;
 
-			if (!$selected!.includes(task.id!)) {
+			if (!api!.getState().selected!.includes(task.id!)) {
 				api!.exec("select-task", { id: task.id! });
 			}
 
@@ -169,6 +175,7 @@
 
 	function filterMenu(item: TOption) {
 		if (!api) return true;
+		const tasks = getMenuTasks();
 		let result = filter ? tasks.every(task => filter(item, task)) : true;
 
 		if (result) {

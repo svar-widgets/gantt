@@ -1117,3 +1117,65 @@ test("toggling inactiveTasks publishes the rolled-up summary progress", () => {
 	const rows = store.getState()._tasks;
 	expect(rows.find(task => task.id === 1).progress).to.eq(0);
 });
+
+test("toggling inactiveTasks rolls up progress inside a collapsed branch", () => {
+	const data = {
+		...getData(),
+		summary: { autoProgress: true },
+		inactiveTasks: false,
+		tasks: [
+			{
+				id: 1,
+				text: "Release",
+				type: "summary",
+				parent: 0,
+				open: true,
+				progress: 50,
+			},
+			{
+				id: 2,
+				text: "Phase",
+				type: "summary",
+				parent: 1,
+				open: false,
+				progress: 50,
+			},
+			{
+				id: 3,
+				text: "Sprint",
+				type: "summary",
+				parent: 2,
+				open: true,
+				progress: 50,
+			},
+			{
+				id: 4,
+				text: "QA",
+				type: "task",
+				parent: 3,
+				start: new Date(2024, 3, 2),
+				duration: 2,
+				progress: 0,
+			},
+			{
+				id: 5,
+				text: "Regression",
+				type: "task",
+				parent: 3,
+				start: new Date(2024, 3, 6),
+				duration: 2,
+				progress: 100,
+				inactive: true,
+			},
+		],
+		links: [],
+	};
+	const store = getDataStore(data);
+
+	store.init({ ...data, inactiveTasks: true });
+
+	const { tasks } = store.getState();
+	expect(tasks.byId(1).progress).to.eq(0);
+	expect(tasks.byId(2).progress).to.eq(0);
+	expect(tasks.byId(3).progress).to.eq(0);
+});

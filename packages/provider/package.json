@@ -1,6 +1,6 @@
 {
 	"name": "@svar-ui/gantt-data-provider",
-	"version": "2.8.3",
+	"version": "2.8.4",
 	"description": "Backend integration helper for SVAR Gantt component",
 	"license": "MIT",
 	"repository": {

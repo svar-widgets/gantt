@@ -2,7 +2,7 @@
 	import { getContext } from "svelte";
 	import { getSegmentProgress } from "@svar-ui/gantt-store";
 	import type { IGanttTask } from "@svar-ui/gantt-store";
-	import type { IInnerApi } from "../../types";
+	import type { IInnerApi } from "../../types.js";
 
 	type Props = {
 		task: IGanttTask;

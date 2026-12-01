@@ -2138,10 +2138,12 @@ export default class DataStore extends Store<IData> {
 		}
 
 		const tasksChanged = this.changed(state, "tasks");
+		const selectedChanged = this.changed(state, "selected");
 		const inclusiveEndChanged = this.changed(state, "inclusiveEnd");
 		this.resolveCalendars(state, prev, tasksChanged);
 
 		const schedule = "schedule" in state ? state.schedule : prev.schedule;
+		let groupByChanged = false;
 
 		if (this.changed(state, ...TRIGGERS.geometry)) this.markGeometry("all");
 
@@ -2175,6 +2177,7 @@ export default class DataStore extends Store<IData> {
 
 		this.resetDatasetState(
 			tasksChanged,
+			!selectedChanged && (tasksChanged || groupByChanged),
 		);
 
 
@@ -2206,18 +2209,23 @@ export default class DataStore extends Store<IData> {
 
 	private resetDatasetState(
 		tasks: boolean,
+		selected: boolean,
 		resources?: boolean,
 		history?: boolean
 	) {
 		const state = this.getState();
+		const update: Partial<IData> = {};
 		if (tasks) {
 			// filtering and sort belong to the task list, reset them with it
 			if (state._isFiltered) {
 				state.tree.filterTree();
-				this.setState({ _isFiltered: false, filterValues: {} });
+				update._isFiltered = false;
+				update.filterValues = {};
 			}
-			if (state._sort) this.setState({ _sort: null });
+			if (state._sort) update._sort = null;
 		}
+		if (selected && state.selected?.length) update.selected = [];
+		this.setState(update);
 	}
 
 	private changed(state: Partial<IDataConfig>, ...keys: TConfigKey[]) {
@@ -2806,7 +2814,7 @@ export type IDataMethodsConfig = CombineTypes<
 			ganttWidth?: number;
 		};
 		["schedule-tasks"]: {
-			id?: TID;
+			id: TID;
 			task?: Partial<ITask>;
 			link?: TID;
 			skipUndo?: boolean;

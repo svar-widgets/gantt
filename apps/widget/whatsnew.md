@@ -1,3 +1,20 @@
+## 2.8.4
+
+### Fixes
+
+- Reloading tasks doesn't clear the selection
+- Summary progress inside a collapsed branch stays stale when `inactiveTasks` is toggled
+- Month boundary jumps inside the week while zooming
+- Gantt and ResourceLoad scales desync while zooming
+- Context menu actions include the selected placeholder row
+- Tasks text is selected by the browser while dragging tasks in Safari
+- Finish-side links with positive lag finish one working day late
+- No spacing between the Editor top bar and its content
+- The Copy toolbar button shows "Ctrl+V" as its hotkey
+- Custom grid cells and header cells get the Grid api instead of the Gantt api
+- Imprecise type definitions for custom grid cells, grouping, `activeTask`, scroll modes and `schedule-tasks`
+- Module resolution breaks in strict ESM setups
+
 ## 2.8.3
 
 ### Updates

@@ -5,14 +5,14 @@
 	import type { IApi as ITableApi } from "@svar-ui/svelte-grid";
 	import { toggleGridChart, toggleChartSubGrid } from "@svar-ui/gantt-store";
 	import type { TColumnSection, TDisplayPanel } from "@svar-ui/gantt-store";
-	import type { IInnerApi, ITaskTemplateProps } from "../types";
+	import type { IInnerApi, ITaskTemplateProps } from "../types.js";
 
 	// views
 	import Grid from "./grid/Grid.svelte";
 	import Chart from "./chart/Chart.svelte";
 	import Resizer from "./Resizer.svelte";
 
-	import { getResizerUi } from "../helpers/resizer";
+	import { getResizerUi } from "../helpers/resizer.js";
 
 	type Props = {
 		taskTemplate?: Component<ITaskTemplateProps> | null;

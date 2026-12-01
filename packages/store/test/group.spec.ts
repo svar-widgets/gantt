@@ -749,6 +749,21 @@ describe("groupBy and group-tasks", () => {
 			expect(store.getState().groupBy).toEqual({ field: null });
 			expect(store.getState().tree.byId(1).text).toBe("Task 1");
 		});
+		
+		test("group-tasks clears the selection", () => {
+			initStore();
+			store.in.exec("select-task", { id: 1 });
+			expect(store.getState().selected).toEqual([1]);
+
+			store.in.exec("group-tasks", { field: "resource" });
+			delay();
+			expect(store.getState().selected).toEqual([]);
+
+			store.in.exec("select-task", { id: 1 });
+			store.in.exec("group-tasks", { field: null });
+			delay();
+			expect(store.getState().selected).toEqual([]);
+		});
 	});
 
 	describe("filter reset on new dataset", () => {

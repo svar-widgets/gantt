@@ -488,7 +488,7 @@ export interface ISummaryConfig {
 }
 
 export interface IGroupByConfig {
-	field: string;
+	field: string | null;
 	taskHierarchy?: boolean;
 	resourceHierarchy?: boolean;
 	multipleResources?: boolean;
@@ -508,7 +508,7 @@ export interface IConfig {
 	assignments?: IAssignment[];
 	taskTypes?: ITaskType[];
 	selected?: TID[];
-	activeTask?: TID | { id: TID; segmentIndex: number };
+	activeTask?: TID;
 	scales?: IScaleConfig[];
 	columns?: false | IGanttColumn[];
 	start?: Date;
@@ -811,7 +811,7 @@ export type TSort = {
 export type TSortValue = string | number | Date;
 
 export type TFilterHandler = (task: any) => boolean;
-export type TScrollMode = "x" | "y" | "xy" | boolean;
+export type TScrollMode = "y" | "xy" | boolean;
 export type TFocusTask = {
 	id: TID;
 	/** Where to move focus; omitted or "chart" focuses the chart bar. */

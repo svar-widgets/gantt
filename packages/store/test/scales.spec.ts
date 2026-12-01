@@ -42,6 +42,120 @@ describe("scales", () => {
 		expect(_scales.lengthUnit).to.eq("day");
 		expect(_scales.minUnit).to.eq("day");
 	});
+
+	test("month cell ends inside the week that contains the month boundary", () => {
+		const widths = [50, 100, 300];
+
+		widths.forEach(weekWidth => {
+			const _scales = resetScales(
+				new Date(2026, 2, 23),
+				new Date(2026, 4, 11),
+				"day",
+				weekWidth,
+				scaleHeight,
+				1,
+				[
+					{ unit: "month", step: 1, format: "%F %Y" },
+					{ unit: "week", step: 1, format: "%W" },
+				],
+				1
+			) as GanttScaleData;
+
+			const months = _scales.rows[0].cells;
+			const weeks = _scales.rows[1].cells;
+			const sum = (cells: { width: number }[]) =>
+				cells.reduce((total, cell) => total + cell.width, 0);
+
+			expect(sum(months)).to.eq(sum(weeks));
+			expect(sum(weeks)).to.eq(_scales.width);
+			weeks.forEach(cell => expect(cell.width).to.eq(weekWidth));
+
+			const march = months.find(cell => cell.date.getMonth() === 2)!;
+			const week14 = weeks.find(
+				cell =>
+					cell.date.getMonth() === 2 && cell.date.getDate() === 30
+			)!;
+			let marchRight = 0;
+			for (const cell of months) {
+				marchRight += cell.width;
+				if (cell === march) break;
+			}
+			let week14Left = 0;
+			for (const cell of weeks) {
+				if (cell === week14) break;
+				week14Left += cell.width;
+			}
+
+			// Mar 23–Apr 1 is 9 days: one week plus 2 days of week 14.
+			const intoWeek = Math.round((2 / 7) * weekWidth);
+			expect(marchRight - week14Left).to.eq(intoWeek);
+			expect(marchRight).to.eq(
+				Math.round(
+					_scales.diff(new Date(2026, 3, 1), _scales.start, "day") *
+						weekWidth
+				)
+			);
+			expect(marchRight).to.be.below(week14Left + week14.width);
+		});
+	});
+
+	test("month boundary shifts by one day when the week starts on Sunday", () => {
+		const weekWidth = 70;
+		const scales = [
+			{ unit: "month" as const, step: 1, format: "%F %Y" },
+			{ unit: "week" as const, step: 1, format: "%W" },
+		];
+		const end = new Date(2026, 4, 11);
+
+		const monday = resetScales(
+			new Date(2026, 2, 23),
+			end,
+			"day",
+			weekWidth,
+			scaleHeight,
+			1,
+			scales,
+			1
+		) as GanttScaleData;
+		const sunday = resetScales(
+			new Date(2026, 2, 23),
+			end,
+			"day",
+			weekWidth,
+			scaleHeight,
+			0,
+			scales,
+			1
+		) as GanttScaleData;
+
+		const intoWeek = (data: GanttScaleData, weekStartDay: number) => {
+			const months = data.rows[0].cells;
+			const weeks = data.rows[1].cells;
+			const march = months.find(cell => cell.date.getMonth() === 2)!;
+			const week = weeks.find(
+				cell =>
+					cell.date.getMonth() === 2 &&
+					cell.date.getDate() === weekStartDay
+			)!;
+			let marchRight = 0;
+			for (const cell of months) {
+				marchRight += cell.width;
+				if (cell === march) break;
+			}
+			let weekLeft = 0;
+			for (const cell of weeks) {
+				if (cell === week) break;
+				weekLeft += cell.width;
+			}
+			return marchRight - weekLeft;
+		};
+
+		// Monday week 14 starts Mar 30: Mar 30–31, then Apr 1, so 2/7.
+		// Sunday week starts Mar 29: Mar 29–31, then Apr 1, so 3/7.
+		expect(sunday.start).to.deep.eq(new Date(2026, 2, 22));
+		expect(intoWeek(monday, 30)).to.eq(20);
+		expect(intoWeek(sunday, 29)).to.eq(30);
+	});
 });
 
 describe("calcScaleCellDate", () => {
