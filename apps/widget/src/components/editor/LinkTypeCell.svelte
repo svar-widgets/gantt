@@ -22,7 +22,7 @@
 
 <div class="wx-wrapper">
 	<div class="wx-text">{label}</div>
-	{#if row}
+	{#if row && column?.editor}
 		<i class="wxi-angle-down"></i>
 	{/if}
 </div>

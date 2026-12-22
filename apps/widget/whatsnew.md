@@ -1,3 +1,15 @@
+## 2.8.5
+
+### Fixes
+
+- Milestones can be placed on days off when edited, dragged or added, or when their calendar changes
+- Milestone dates are shifted by one day in `inclusiveEnd` mode
+- Editor tabs and the close button are missing in read-only mode
+- Dates land a day early in timezones west of UTC and at UTC+13/+14
+- Working days on daylight saving days are counted one short
+- Scale cells and dragged task bars are misaligned after a daylight saving day
+- Team load percentage is 0 or measured on the previous day in timezones west of UTC
+
 ## 2.8.4
 
 ### Fixes

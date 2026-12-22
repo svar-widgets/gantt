@@ -16,9 +16,26 @@
 		onedit: (id: TID, column: TID, value: any) => void;
 		sizes?: ISizeConfig;
 		oninit?: (api: ITableApi) => void;
+		readonly?: boolean;
 	};
 
-	let { columns, data, onaction, onedit, sizes, oninit }: Props = $props();
+	let {
+		columns,
+		data,
+		onaction,
+		onedit,
+		sizes,
+		oninit,
+		readonly = false,
+	}: Props = $props();
+
+	const gridColumns = $derived(
+		readonly
+			? columns
+					.filter(col => col.id !== "delete")
+					.map(col => ({ ...col, editor: undefined }))
+			: columns
+	);
 
 	function onClick(e: MouseEvent) {
 		const id = locateID(e);
@@ -41,7 +58,7 @@
 <div class="wx-table" onclick={onClick}>
 	<Grid
 		{init}
-		{columns}
+		columns={gridColumns}
 		{data}
 		select={false}
 		columnStyle={col =>

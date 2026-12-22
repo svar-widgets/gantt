@@ -24,6 +24,7 @@ import {
 	getDaysInMonth,
 	getDaysInYear,
 	getISOWeeksInYear,
+	isEqual,
 	isSameDay,
 	isSameWeek,
 	isSameMonth,
@@ -147,16 +148,26 @@ export function isCorrectLengthUnit(
 	);
 }
 
-const add: { [name: string]: { (start: number | Date, step: number): Date } } =
-	{
-		year: addYears,
-		quarter: addQuarters,
-		month: addMonths,
-		week: addWeeks,
-		day: addDays,
-		hour: addHours,
-		minute: addMinutes,
+type TAdder = (start: number | Date, step: number) => Date;
+
+// a day start stays a day start: where daylight saving skips midnight the
+// day starts at 01:00, and the date-fns adders would carry 01:00 onwards
+const dayAdder =
+	(adder: TAdder): TAdder =>
+	(date, step) => {
+		const next = adder(date, step);
+		return isEqual(date, startOfDay(date)) ? startOfDay(next) : next;
 	};
+
+const add: { [name: string]: TAdder } = {
+	year: dayAdder(addYears),
+	quarter: dayAdder(addQuarters),
+	month: dayAdder(addMonths),
+	week: dayAdder(addWeeks),
+	day: dayAdder(addDays),
+	hour: addHours,
+	minute: addMinutes,
+};
 
 export function getDiffer(
 	unit: string,
@@ -392,11 +403,21 @@ export function registerScaleUnit(unit: string, config: GanttScaleUnit) {
 	}
 }
 
+const isDayStart = (date: Date) => isEqual(date, startOfDay(date));
+
+// a milestone has no work, so it can also stand at the end of a working day:
+// 00:00 of the day after it
 export function adjustToWorkingDay(
 	start: Date,
 	diff: number = 1,
-	calendar: ICalendar
+	calendar: ICalendar,
+	milestone?: boolean
 ): Date {
+	if (milestone && isDayStart(start)) {
+		if (calendar.isWorkingDay(addDays(start, -1))) return start;
+		if (diff < 0 && !calendar.isWorkingDay(start))
+			return adjustEndToWorkingDay(start, diff, calendar);
+	}
 	// a single search, so a calendar that falls back while searching answers
 	// both "is start working" and "which day instead" from the same rules
 	const day =
@@ -429,6 +450,17 @@ export function shiftByWorkingDays(calendar: ICalendar) {
 			}
 		}
 		return date;
+	};
+}
+
+// moves the end of a working day to the end of another one, a time inside a day
+// like shiftByWorkingDays
+export function shiftEndByWorkingDays(calendar: ICalendar) {
+	const shift = shiftByWorkingDays(calendar);
+	return (date: Date, diff: number) => {
+		if (!diff || !isDayStart(date)) return shift(date, diff);
+		const day = addDays(adjustEndToWorkingDay(date, -1, calendar), -1);
+		return addDays(shift(day, diff), 1);
 	};
 }
 

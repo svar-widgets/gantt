@@ -789,17 +789,21 @@ describe("constraints", () => {
 			);
 		});
 
-		// a milestone has no span, so its finish date is the single date itself
-		test("a finish-side date on a milestone snaps like a start", () => {
+		// a milestone has no span, so its finish date is the single date itself:
+		// it stands where the milestone can, a ceiling on Sunday at the end of Friday
+		test.each([
+			["the end of Friday", saturday, saturday],
+			["Sunday", sunday, saturday],
+		])("a finish-side date on a milestone: %s", (_name, date, expected) => {
 			const store = withCalendar();
 			store.in.exec("update-task", {
 				id: 1,
 				task: { type: "milestone" },
 			} as any);
 			vi.advanceTimersByTime(10);
-			setConstraint(store, 1, { type: "mfo", date: saturday });
+			setConstraint(store, 1, { type: "mfo", date });
 			expect(store.getState().tasks.byId(1).constraint.date).toEqual(
-				new Date(2026, 3, 10)
+				expected
 			);
 		});
 

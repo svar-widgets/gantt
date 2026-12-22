@@ -5,7 +5,7 @@
 	import type { ILocale } from "@svar-ui/lib-dom";
 	import { en } from "@svar-ui/gantt-locales";
 	import { en as coreEn } from "@svar-ui/core-locales";
-	import { defaultConstraintTypes } from "@svar-ui/gantt-store";
+	import { defaultConstraintTypes, toInclusiveTask } from "@svar-ui/gantt-store";
 	import type { IApi, IConflictReportRow, TID } from "@svar-ui/gantt-store";
 
 	type TAction = { id: string; label: string };
@@ -35,9 +35,14 @@
 	};
 
 	let reactiveState = $derived(api?.getReactiveState());
-	const { _conflicts, showConflicts, links, tasks, scaleHeight } = $derived(
-		reactiveState ?? ({} as NonNullable<typeof reactiveState>)
-	);
+	const {
+		_conflicts,
+		showConflicts,
+		links,
+		tasks,
+		scaleHeight,
+		inclusiveEnd,
+	} = $derived(reactiveState ?? ({} as NonNullable<typeof reactiveState>));
 
 	let open = $derived(!!$showConflicts);
 
@@ -50,6 +55,13 @@
 	function taskText(id: TID | null | undefined) {
 		if (id == null) return "—";
 		return $tasks?.byId?.(id)?.text ?? String(id);
+	}
+
+	function getConstraint(id: TID | null | undefined) {
+		const task = id == null ? null : $tasks?.byId?.(id);
+		return $inclusiveEnd && task?.constraint
+			? toInclusiveTask(task, api!.getTaskCalendar(task)).constraint
+			: task?.constraint;
 	}
 
 	function itemTitle(row: IConflictReportRow) {
@@ -184,9 +196,7 @@
 									`${taskText(liveLink(row)?.source)} → ${taskText(row.task)}`
 								)}
 							{:else}
-								{@const constraint = $tasks?.byId?.(
-									row.task
-								)?.constraint}
+								{@const constraint = getConstraint(row.task)}
 								{@render detailLine(
 									_("Task"),
 									taskText(row.task)

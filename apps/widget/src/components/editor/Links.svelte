@@ -33,6 +33,7 @@
 		onextchange?: (ev: IEditorSectionChange) => void;
 		batch?: string;
 		edits?: Map<TID, IEditorAction> | null;
+		readonly?: boolean;
 	};
 
 	const _ = getContext<ILocale>("wx-i18n").getGroup("gantt");
@@ -42,6 +43,7 @@
 		onextchange: onchange,
 		batch = "links",
 		edits = null,
+		readonly = false,
 	}: Props = $props();
 
 	const { activeTask, links, tasks, schedule } = $derived(
@@ -224,6 +226,7 @@
 				onaction={onDeleteAction}
 				onedit={onEdit}
 				data={links.data}
+				{readonly}
 				sizes={{
 					rowHeight: 44,
 				}}

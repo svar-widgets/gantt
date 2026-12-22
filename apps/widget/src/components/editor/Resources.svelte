@@ -9,7 +9,10 @@
 		IParsedResource,
 		TID,
 	} from "@svar-ui/gantt-store";
-	import type { IEditorSectionChange, TEditorTableColumn } from "../../types.js";
+	import type {
+		IEditorSectionChange,
+		TEditorTableColumn,
+	} from "../../types.js";
 
 	import GridSection from "./GridSection.svelte";
 	import ActionCell from "../grid/ActionCell.svelte";
@@ -24,6 +27,7 @@
 		autoSave?: boolean;
 		onextchange?: (ev: IEditorSectionChange) => void;
 		taskAssignments?: TAssignmentRow[] | null;
+		readonly?: boolean;
 	};
 
 	const locale = getContext<ILocale>("wx-i18n");
@@ -33,6 +37,7 @@
 		autoSave,
 		onextchange: onchange,
 		taskAssignments = null,
+		readonly = false,
 	}: Props = $props();
 
 	const { activeTask, resources, _assignments, assignments } = $derived(
@@ -41,6 +46,11 @@
 
 	let gridApi = $state<ITableApi>();
 	let newRowId = $state<TID | null>(null);
+
+	// the not saved row is lost when the grid switches to readonly
+	$effect(() => {
+		if (readonly) newRowId = null;
+	});
 
 	let taskResources = $derived.by((): TAssignmentRow[] => {
 		void $_assignments;
@@ -260,6 +270,7 @@
 			onaction={onAction}
 			onedit={onEdit}
 			data={taskResources}
+			{readonly}
 			sizes={{
 				rowHeight: 52,
 			}}
@@ -267,16 +278,18 @@
 	{:else}
 		<div class="wx-nodata">{_("No assignments")}</div>
 	{/if}
-	<div class="wx-button-wrapper">
-		<Button
-			disabled={addingDisabled}
-			icon="wxi-plus"
-			css="wx-button"
-			onclick={onAddClick}
-		>
-			{_("Add resource")}
-		</Button>
-	</div>
+	{#if !readonly}
+		<div class="wx-button-wrapper">
+			<Button
+				disabled={addingDisabled}
+				icon="wxi-plus"
+				css="wx-button"
+				onclick={onAddClick}
+			>
+				{_("Add resource")}
+			</Button>
+		</div>
+	{/if}
 </div>
 
 <style>

@@ -7,7 +7,7 @@ catalog:
   "@sveltejs/package": ^2.5.7
   "@sveltejs/vite-plugin-svelte": ^7.1.2
   "@svar-ui/core-locales": "2.6.3"
-  "@svar-ui/grid-store": "2.7.7"
+  "@svar-ui/grid-store": "2.7.8"
   "@svar-ui/lib-data-provider": "1.7.4"
   "@svar-ui/lib-dom": "0.14.2"
   "@svar-ui/lib-state": "1.10.1"
@@ -17,7 +17,7 @@ catalog:
   "@svar-ui/svelte-editor": "2.7.2"
   "@svar-ui/svelte-excel-import": "2.7.1"
   "@svar-ui/svelte-filter": "2.6.3"
-  "@svar-ui/svelte-grid": "2.7.7"
+  "@svar-ui/svelte-grid": "2.7.8"
   "@svar-ui/svelte-menu": "2.6.3"
   "@svar-ui/svelte-tasklist": "2.6.3"
   "@svar-ui/svelte-toolbar": "2.6.3"

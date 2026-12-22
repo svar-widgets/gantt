@@ -14,15 +14,23 @@ const inclusiveEndKeys: Record<string, keyof ITask | null> = {
 	deadline: null,
 };
 
+// a milestone's own dates: 00:00 is the end of the day before, like a task's end
+const milestoneKeys = ["start", "base_start"];
+// all fields that can hold an end-like date, `start` only for a milestone
+const endLikeKeys = [...Object.keys(inclusiveEndKeys), ...milestoneKeys];
+
 const finishConstraints = ["fnlt", "fnet", "mfo"];
 
-function hasFinishConstraint(task: Partial<ITask>): boolean {
-	const c = task.constraint;
-	return (
-		!!c?.date &&
-		finishConstraints.includes(c.type) &&
-		task.type !== "milestone"
-	);
+const isMilestone = (task: Partial<ITask>) => task.type === "milestone";
+
+function isEndLike(task: Partial<ITask>, key: string): boolean {
+	if (key in inclusiveEndKeys) return true;
+	if (key === "constraint")
+		return (
+			isMilestone(task) ||
+			finishConstraints.includes(task.constraint!.type)
+		);
+	return isMilestone(task) && milestoneKeys.includes(key);
 }
 
 // the last working day before an end-like date, never before the span start:
@@ -33,15 +41,29 @@ function getLastDay(date: Date, calendar?: ICalendar, start?: Date): Date {
 	return start && day < start ? start : day;
 }
 
-function getInclusiveEnd(
+function toShownDate(
 	task: Partial<ITask>,
 	key: string,
+	date: Date,
 	calendar?: ICalendar
 ): Date {
-	const date = task[key as keyof ITask] as Date;
-	if (!date) return date;
+	if (!date || !isEndLike(task, key)) return date;
 	const startKey = inclusiveEndKeys[key];
 	return getLastDay(date, calendar, startKey && (task[startKey] as Date));
+}
+
+function toStoredDate(
+	task: Partial<ITask>,
+	key: string,
+	date: Date,
+	calendar?: ICalendar
+): Date {
+	if (!date || !isEndLike(task, key)) return date;
+	const next = addDays(date, 1);
+	// a milestone set to a day off closes the working day before it
+	return isMilestone(task) && !(key in inclusiveEndKeys)
+		? addDays(getLastDay(next, calendar), 1)
+		: next;
 }
 
 export function toInclusiveTask(
@@ -49,29 +71,33 @@ export function toInclusiveTask(
 	calendar?: ICalendar
 ): Partial<ITask> {
 	const values: Record<string, any> = { ...task };
-	for (const key in inclusiveEndKeys)
-		if (task[key as keyof ITask])
-			values[key] = getInclusiveEnd(task, key, calendar);
-	if (hasFinishConstraint(task))
+	for (const key of endLikeKeys) {
+		const date = task[key as keyof ITask] as Date;
+		if (date) values[key] = toShownDate(task, key, date, calendar);
+	}
+	const { constraint } = task;
+	if (constraint?.date)
 		values.constraint = {
-			...task.constraint,
-			date: getLastDay(task.constraint.date, calendar),
+			...constraint,
+			date: toShownDate(task, "constraint", constraint.date, calendar),
 		};
 	if (task.segments)
 		values.segments = task.segments.map(s =>
-			s.end ? { ...s, end: getInclusiveEnd(s, "end", calendar) } : s
+			s.end ? { ...s, end: toShownDate(s, "end", s.end, calendar) } : s
 		);
 	return values;
 }
 
-const storedKeys = [...Object.keys(inclusiveEndKeys), "constraint", "segments"];
+// a task's start is shown as stored, so it is safe to take it from `stored` too
+const storedKeys = [...endLikeKeys, "constraint", "segments"];
 
 // `values` are toInclusiveTask(stored) with one field edited: only that field
 // is converted back, other end-like dates keep their stored values
 export function fromInclusiveTask(
 	values: Partial<ITask>,
 	key: string,
-	stored: Partial<ITask>
+	stored: Partial<ITask>,
+	calendar?: ICalendar
 ): Partial<ITask> {
 	const task: Record<string, any> = { ...values };
 	for (const k of storedKeys)
@@ -79,9 +105,14 @@ export function fromInclusiveTask(
 
 	const value = task[key];
 	if (!value) return task;
-	if (key in inclusiveEndKeys) task[key] = addDays(value, 1);
-	else if (key === "constraint" && hasFinishConstraint(task))
-		task.constraint = { ...value, date: addDays(value.date, 1) };
+	if (key === "constraint") {
+		if (value.date)
+			task.constraint = {
+				...value,
+				date: toStoredDate(task, key, value.date, calendar),
+			};
+	} else if (endLikeKeys.includes(key))
+		task[key] = toStoredDate(task, key, value, calendar);
 	return task;
 }
 
@@ -94,18 +125,21 @@ export function setInclusiveEndColumn(
 	calendarGetter?: TCalendarGetter
 ): IGanttColumn {
 	const { id, template } = column;
-	if (!(id in inclusiveEndKeys) || column.getter || column.setter)
+	if (!endLikeKeys.includes(id) || column.getter || column.setter)
 		return column;
 
 	const col: IGanttColumn = {
 		...column,
-		getter: (row: ITask) =>
-			stateGetter().inclusiveEnd
-				? getInclusiveEnd(row, id, calendarGetter?.(row))
-				: row[id as keyof ITask],
+		getter: (row: ITask) => {
+			const date = row[id as keyof ITask] as Date;
+			return stateGetter().inclusiveEnd
+				? toShownDate(row, id, date, calendarGetter?.(row))
+				: date;
+		},
 		setter: (row: ITask, value: Date) => {
-			(row as any)[id] =
-				stateGetter().inclusiveEnd && value ? addDays(value, 1) : value;
+			(row as any)[id] = stateGetter().inclusiveEnd
+				? toStoredDate(row, id, value, calendarGetter?.(row))
+				: value;
 		},
 	};
 	if (template && !column._template)

@@ -67,6 +67,7 @@ import {
 	adjustToWorkingDay,
 	adjustEndToWorkingDay,
 	shiftByWorkingDays,
+	shiftEndByWorkingDays,
 } from "./time";
 import { toInclusiveTask } from "./inclusiveEnd";
 import { isCommunity } from "./package";
@@ -1271,17 +1272,32 @@ export default class DataStore extends Store<IData> {
 				"inactive" in task &&
 				!!task.inactive !== !!t.inactive;
 
+			const isMilestone = task.type === "milestone";
+			// a milestone can stand on a day where a task cannot start
+			if (t.type === "milestone" && !isMilestone && !("start" in task))
+				task.start = t.start;
+
+			const movesKids = isSummary && hasKids && !manualSummary;
+
 			// adjust start date to nearest working day based on drag direction
 			if (calendar && task.start)
-				task.start = adjustToWorkingDay(task.start, diff, calendar);
+				task.start = adjustToWorkingDay(
+					task.start,
+					diff,
+					calendar,
+					isMilestone || (movesKids && this.startsWithMilestone(t))
+				);
 
 			if (task.start && task.end) {
 				if (
 					!isEqual(task.start, t.start) ||
 					!isEqual(task.end, t.end)
 				) {
-					if (isSummary && hasKids && !manualSummary) {
+					if (movesKids) {
 						let shift = diff || differ(task.start, t.start);
+						let endAdder = adder;
+						const from = t.start;
+						const to = task.start;
 						if (calendar) {
 							//recalculate real diff
 							shift =
@@ -1289,12 +1305,19 @@ export default class DataStore extends Store<IData> {
 									? differ(task.start, t.start)
 									: -differ(t.start, task.start);
 							adder = shiftByWorkingDays(calendar);
+							endAdder = shiftEndByWorkingDays(calendar);
 						}
+						// one at the summary's start goes with it, any other closes a day
+						const moveMilestone = (date: Date) =>
+							isSame(date, from) ? to : endAdder(date, shift);
 
 						this.moveSummaryKids(
 							t,
 							(date, kid) => {
-								date = adder(date, shift);
+								const milestone = kid.type === "milestone";
+								date = milestone
+									? moveMilestone(date)
+									: adder(date, shift);
 								const snapCalendar = _calendars
 									? this.getTaskCalendar(kid)
 									: calendar;
@@ -1302,7 +1325,8 @@ export default class DataStore extends Store<IData> {
 								return adjustToWorkingDay(
 									date,
 									diff,
-									snapCalendar
+									snapCalendar,
+									milestone
 								);
 							},
 							"update-task"
@@ -1399,7 +1423,12 @@ export default class DataStore extends Store<IData> {
 			}
 
 			if (calendar && task.start)
-				task.start = adjustToWorkingDay(task.start, 1, calendar);
+				task.start = adjustToWorkingDay(
+					task.start,
+					1,
+					calendar,
+					task.type === "milestone"
+				);
 
 			if (this.getState().baselines && task.start) {
 				task.base_start = task.start;
@@ -2599,6 +2628,20 @@ export default class DataStore extends Store<IData> {
 		return true;
 	}
 
+
+	// a milestone at the start of a summary, at any level that moves with it
+	private startsWithMilestone(
+		summary: Partial<ITask>,
+		start = summary.start
+	): boolean {
+		const { schedule } = this.getState();
+		return !!summary.data?.some(
+			(kid: IParsedTask) =>
+				!(schedule?.auto && kid.manual) &&
+				((kid.type === "milestone" && isSame(kid.start, start)) ||
+					this.startsWithMilestone(kid, start))
+		);
+	}
 
 	private moveSummaryKids(
 		task: Partial<ITask>,

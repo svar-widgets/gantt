@@ -30,6 +30,18 @@ const sat = new Date(2024, 3, 6);
 
 const day = (d: Date) => d.valueOf();
 
+const calendar = new Calendar({
+	weekHours: {
+		monday: 8,
+		tuesday: 8,
+		wednesday: 8,
+		thursday: 8,
+		friday: 8,
+		saturday: 0,
+		sunday: 0,
+	},
+});
+
 describe("inclusiveEnd", () => {
 	describe("round trip", () => {
 		const stored = { id: 1, start: mon, end: sat, deadline: sat };
@@ -98,35 +110,15 @@ describe("inclusiveEnd", () => {
 			expect(day(segments[0].end)).to.eq(day(new Date(2024, 3, 3)));
 		});
 
-		test("start-side constraints and milestones are not converted", () => {
+		test("start-side constraints of a task are not converted", () => {
 			const snet = toInclusiveTask({
 				...task,
 				constraint: { type: "snet", date: mon },
 			});
 			expect(day(snet.constraint.date)).to.eq(day(mon));
-
-			// FNLT stored Sat: Fri on a task, Sat on a milestone
-			const milestone = toInclusiveTask({
-				...task,
-				type: "milestone",
-				end: mon,
-			});
-			expect(day(milestone.constraint.date)).to.eq(day(sat));
-			expect(day(milestone.end)).to.eq(day(mon));
 		});
 
 		describe("with a Mon–Fri calendar", () => {
-			const calendar = new Calendar({
-				weekHours: {
-					monday: 8,
-					tuesday: 8,
-					wednesday: 8,
-					thursday: 8,
-					friday: 8,
-					saturday: 0,
-					sunday: 0,
-				},
-			});
 			const nextMon = new Date(2024, 3, 8);
 
 			test("dates after non-working days are shown on the last working day", () => {
@@ -219,17 +211,9 @@ describe("inclusiveEnd", () => {
 			expect(day(task.constraint.date)).to.eq(day(tue9));
 		});
 
-		test("start-side and milestone constraints are stored as entered", () => {
+		test("a start-side constraint of a task is stored as entered", () => {
 			const snet = edit("constraint", { type: "snet", date: mon8 });
 			expect(day(snet.constraint.date)).to.eq(day(mon8));
-
-			const milestone = { ...stored, type: "milestone" as const };
-			const fnlt = edit(
-				"constraint",
-				{ type: "fnlt", date: mon8 },
-				milestone
-			);
-			expect(day(fnlt.constraint.date)).to.eq(day(mon8));
 		});
 
 		test("switching a milestone to a task keeps the stored constraint", () => {
@@ -238,6 +222,112 @@ describe("inclusiveEnd", () => {
 			expect(day(task.constraint.date)).to.eq(day(sat));
 			// and shows it a day earlier from now on
 			expect(day(toInclusiveTask(task).constraint.date)).to.eq(day(fri));
+		});
+	});
+
+	// a milestone's date is the end of a day, like a task's end
+	describe("milestones", () => {
+		const sun = new Date(2024, 3, 7);
+		const nextMon = new Date(2024, 3, 8);
+		const stored: Partial<ITask> = {
+			id: 1,
+			type: "milestone",
+			start: sat,
+			base_start: sat,
+			duration: 0,
+			constraint: { type: "snet", date: sat },
+		};
+		const edit = (key: string, value: any, from = stored) =>
+			fromInclusiveTask(
+				{ ...toInclusiveTask(from, calendar), [key]: value },
+				key,
+				from,
+				calendar
+			);
+
+		test("the date is shown a day earlier, as the end of its task", () => {
+			const shown = toInclusiveTask(stored);
+			expect(day(shown.start)).to.eq(day(fri));
+			expect(day(shown.base_start)).to.eq(day(fri));
+			// the source is not changed
+			expect(day(stored.start)).to.eq(day(sat));
+		});
+
+		test("a date after the weekend is shown as Fri", () => {
+			const late = { ...stored, start: nextMon };
+			expect(day(toInclusiveTask(late, calendar).start)).to.eq(day(fri));
+			expect(day(toInclusiveTask(late).start)).to.eq(day(sun));
+		});
+
+		test("a constraint of any type is shown with the milestone", () => {
+			for (const type of ["snet", "snlt", "mso", "fnet", "fnlt", "mfo"]) {
+				const constraint = { type, date: sat } as ITask["constraint"];
+				const shown = toInclusiveTask({ ...stored, constraint });
+				expect(day(shown.constraint.date)).to.eq(day(fri));
+				const saved = edit("constraint", { type, date: fri });
+				expect(day(saved.constraint.date)).to.eq(day(sat));
+			}
+		});
+
+		test("the entered date is stored a day later", () => {
+			expect(day(edit("start", fri).start)).to.eq(day(sat));
+			expect(day(edit("base_start", fri).base_start)).to.eq(day(sat));
+			expect(edit("start", null).start).to.eq(null);
+		});
+
+		test("a day off is stored as the end of the last working day", () => {
+			for (const picked of [sat, sun]) {
+				expect(day(edit("start", picked).start)).to.eq(day(sat));
+				const constraint = { type: "fnlt", date: picked };
+				const saved = edit("constraint", constraint).constraint;
+				expect(day(saved.date)).to.eq(day(sat));
+			}
+		});
+
+		test("an edit of another field keeps the stored dates", () => {
+			const late = { ...stored, start: nextMon, base_start: nextMon };
+			const task = edit("text", "renamed", late);
+			expect(day(task.start)).to.eq(day(nextMon));
+			expect(day(task.base_start)).to.eq(day(nextMon));
+			expect(day(task.constraint.date)).to.eq(day(sat));
+		});
+
+		test("a type change keeps the stored dates", () => {
+			const task = edit("type", "task");
+			expect(day(task.start)).to.eq(day(sat));
+			expect(day(task.constraint.date)).to.eq(day(sat));
+
+			const back = edit("type", "milestone", {
+				...stored,
+				type: "task",
+				start: mon,
+				end: sat,
+			});
+			expect(day(back.start)).to.eq(day(mon));
+		});
+
+		test("the start columns are converted for milestones only", () => {
+			const config = { inclusiveEnd: true };
+			for (const id of ["start", "base_start"]) {
+				const col = normalizeColumns(
+					[{ id }],
+					() => config,
+					() => calendar
+				)[0];
+				const row = { ...stored } as ITask;
+				const task = { ...stored, type: "task" } as ITask;
+				config.inclusiveEnd = true;
+				expect(day(col.getter(row))).to.eq(day(fri));
+				expect(day(col.getter(task))).to.eq(day(sat));
+
+				col.setter(row, sun);
+				expect(day(row[id])).to.eq(day(sat));
+				col.setter(task, mon);
+				expect(day(task[id])).to.eq(day(mon));
+
+				config.inclusiveEnd = false;
+				expect(day(col.getter(row))).to.eq(day(sat));
+			}
 		});
 	});
 
@@ -391,7 +481,7 @@ describe("inclusiveEnd", () => {
 				links: [],
 				columns: [
 					{ id: "text" },
-					{ id: "start" },
+					{ id: "start", header: { filter: "datepicker" } },
 					{ id: "end", header: { filter: "datepicker" } },
 				],
 			});
@@ -619,6 +709,45 @@ describe("inclusiveEnd", () => {
 			expect(day(stored.base_end)).to.eq(day(sat));
 			expect(day(stored.deadline)).to.eq(day(sat));
 			expect(day(stored.segments[0].end)).to.eq(day(wed));
+		});
+
+		describe("milestones", () => {
+			const milestone = { type: "milestone", start: sat, duration: 0 };
+			const startColumn = () =>
+				store.getState().columns.find(c => c.id === "start");
+
+			test("Fri entered in the grid saves Sat 00:00 and shows Fri", () => {
+				init(true, { calendar: "default" }, {
+					...milestone,
+					start: mon,
+				} as Partial<ITask>);
+				for (const picked of [fri, sat, new Date(2024, 3, 7)]) {
+					const update = { ...store.getTask(1) };
+					startColumn().setter(update, picked);
+					prepareEditTask(
+						update,
+						store.getState(),
+						store.getTaskCalendar(update),
+						"start"
+					);
+					store.in.exec("update-task", { id: 1, task: update });
+					const task = store.getTask(1);
+					expect(day(task.start)).to.eq(day(sat));
+					expect(day(startColumn().getter(task))).to.eq(day(fri));
+				}
+			});
+
+			test("Excel export and the header filter use the shown date", () => {
+				init(true, {}, milestone as Partial<ITask>);
+				store.in.exec("export-data", { url: "test", format: "xlsx" });
+				expect(posted.data.data.tasks[0].start.slice(0, 10)).to.eq(
+					"2024-04-05"
+				);
+				expect(day(store.serialize()[0].start)).to.eq(day(sat));
+
+				store.in.exec("filter-tasks", { key: "start", value: fri });
+				expect(store.getState()._tasks.length).to.eq(1);
+			});
 		});
 
 		test("PDF export keeps the stored end and the flag", () => {

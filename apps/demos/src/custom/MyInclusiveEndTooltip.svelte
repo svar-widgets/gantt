@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { addDays, format } from "date-fns";
-	import type { IApi } from "@svar-ui/svelte-gantt";
+	import type { IApi, ITask } from "@svar-ui/svelte-gantt";
 
 	type Props = {
 		api: IApi;
@@ -11,9 +11,13 @@
 
 	const mask = "dd-MM-yyyy";
 
-	// custom content gets the stored (exclusive) end, convert it here
-	const shownEnd = (date: Date) =>
-		api.getState().inclusiveEnd ? addDays(date, -1) : date;
+	// custom content gets stored dates: a task's end and a milestone's start
+	// are the 00:00 after the last working day, convert them here
+	const shownEnd = (date: Date, task: ITask) =>
+		api.getState().inclusiveEnd
+			? (api.getTaskCalendar(task)?.getPreviousWorkingDay(date) ??
+				addDays(date, -1))
+			: date;
 </script>
 
 {#snippet row(label: string, value: string | undefined)}
@@ -32,10 +36,14 @@
 	<div class="data">
 		{@render row("Name", task.text)}
 		{#if task.start}
-			{@render row("Start date", format(task.start, mask))}
+			{@const start =
+				task.type === "milestone"
+					? shownEnd(task.start, task)
+					: task.start}
+			{@render row("Start date", format(start, mask))}
 		{/if}
 		{#if task.end}
-			{@render row("End date", format(shownEnd(task.end), mask))}
+			{@render row("End date", format(shownEnd(task.end, task), mask))}
 		{/if}
 	</div>
 {/if}

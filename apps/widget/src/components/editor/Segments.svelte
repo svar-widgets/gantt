@@ -5,7 +5,10 @@
 	import type { IApi as ITableApi } from "@svar-ui/svelte-grid";
 	import { prepareEditTask } from "@svar-ui/gantt-store";
 	import type { IApi, ITask, TID } from "@svar-ui/gantt-store";
-	import type { IEditorSectionChange, TEditorTableColumn } from "../../types.js";
+	import type {
+		IEditorSectionChange,
+		TEditorTableColumn,
+	} from "../../types.js";
 
 	const l = getContext<ILocale>("wx-i18n");
 	const _ = l.getGroup("gantt");
@@ -24,9 +27,16 @@
 		autoSave?: boolean;
 		segments?: TSegment[] | null;
 		onextchange?: (ev: IEditorSectionChange) => void;
+		readonly?: boolean;
 	};
 
-	let { api, autoSave, segments, onextchange: onchange }: Props = $props();
+	let {
+		api,
+		autoSave,
+		segments,
+		onextchange: onchange,
+		readonly = false,
+	}: Props = $props();
 
 	const { _activeTask } = $derived(api.getReactiveState());
 
@@ -167,6 +177,7 @@
 			{onaction}
 			data={segmentsState}
 			{onedit}
+			{readonly}
 		/>
 	{:else}
 		<div class="wx-nodata">{_("No segments")}</div>
